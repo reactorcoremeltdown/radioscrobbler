@@ -34,8 +34,8 @@ install_linux: build
 install_macos:
 	brew tap ungive/media-control
 	brew install media-control
-	brew tap reactorcoremeltdown/radioscrobbler
-	brew install radioscrobbler
+	brew tap reactorcoremeltdown/radioscrobbler https://github.com/reactorcoremeltdown/radioscrobbler.git
+	brew install reactorcoremeltdown/radioscrobbler/radioscrobbler
 	test -d ${HOME}/.config/radioscrobbler || mkdir -p ${HOME}/.config/radioscrobbler
 	test -f ${HOME}/.config/radioscrobbler/radioscrobbler.conf || install -m 640 example/config/radioscrobbler.conf ${HOME}/.config/radioscrobbler
 	test -f ${HOME}/Library/LaunchAgents/space.rcmd.radioscrobbler.plist || install -m 644 config/launchd/space.rcmd.radioscrobbler.plist ${HOME}/Library/LaunchAgents
