@@ -1,0 +1,24 @@
+---
+when:
+  - path:
+      include:
+        - 'config/**'
+        - '.woodpecker/deploy.yaml'
+        - 'Makefile'
+        - '*.go'
+    event: push
+labels:
+  role: homeserver
+skip_clone: true
+steps:
+  clone:
+    image: bash
+    commands:
+      - git clone --depth=1 ${CI_REPO_CLONE_SSH_URL}
+  deploy:
+    image: bash
+    commands:
+      - cd ${CI_REPO_NAME} && echo $GIT_SUDO | sudo -S make install
+    environment:
+      GIT_SUDO:
+        from_secret: git_sudo

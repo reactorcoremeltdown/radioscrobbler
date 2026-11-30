@@ -22,9 +22,7 @@ install: install_linux
 endif
 
 install_linux: build
-	vault-request-unlock
-	bash config/radioscrobbler.conf.sh
-	vault-request-lock
+	install -m 644 ./config/secrets/radioscrobbler.conf.tmpl /etc/infisical/templates
 	install -m 755 ./radioscrobbler /usr/local/bin
 	install -D -m 644 config/systemd/radioscrobbler.service /etc/systemd/system
 	systemctl daemon-reload
