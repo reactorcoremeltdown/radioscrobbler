@@ -243,7 +243,7 @@ func main() {
 			p = lastfm.P{"artist": newTrack.Artist, "track": newTrack.Title}
 			_, err = api.Track.UpdateNowPlaying(p)
 			if err != nil {
-				log.Printf("Failed to update Now Playing status: %s\n", err.Error())
+				log.Printf("Failed to update Now Playing status on Last.FM: %s\n", err.Error())
 				os.Exit(1)
 			}
 		}
@@ -255,7 +255,7 @@ func main() {
 			}
 			_, err = listenbrainz.SubmitPlayingNow(q, listenbrainzconf.URL, listenbrainzconf.ApiToken)
 			if err != nil {
-				log.Printf("Failed to update Now Playing status: %s\n", err.Error())
+				log.Printf("Failed to update Now Playing status on ListenBrainz: %s\n", err.Error())
 				os.Exit(1)
 			}
 		}
@@ -266,7 +266,7 @@ func main() {
 			p["timestamp"] = start
 			_, err = api.Track.Scrobble(p)
 			if err != nil {
-				log.Printf("Failed to scrobble track: %s\n", err.Error())
+				log.Printf("Failed to submit track to Last.FM: %s\n", err.Error())
 				os.Exit(1)
 			}
 			log.Println("Last.FM scrobbling completed")
@@ -274,9 +274,10 @@ func main() {
 		if listenbrainzEnabled {
 			_, err = listenbrainz.SubmitSingle(q, listenbrainzconf.URL, listenbrainzconf.ApiToken, start)
 			if err != nil {
-				log.Printf("Failed to scrobble track: %s\n", err.Error())
+				log.Printf("Failed to submit track to ListenBrainz: %s\n", err.Error())
 				os.Exit(1)
 			}
+			log.Println("ListenBrainz scrobbling completed")
 		}
 	}
 }
