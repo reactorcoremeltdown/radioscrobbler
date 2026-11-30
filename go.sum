@@ -1,3 +1,5 @@
+git.rcmd.space/rcmd/go-listenbrainz v0.1.0 h1:SnpItWWHrWXgGA7oT+HJ39183Sdg7+FNvkRtZ1xxDyc=
+git.rcmd.space/rcmd/go-listenbrainz v0.1.0/go.mod h1:/l83dN+mkVTEkBQYjRhGLJvmws8HPE7WZVB35QqWjSU=
 github.com/fhs/gompd/v2 v2.3.0 h1:wuruUjmOODRlJhrYx73rJnzS7vTSXSU7pWmZtM3VPE0=
 github.com/fhs/gompd/v2 v2.3.0/go.mod h1:nNdZtcpD5VpmzZbRl5rV6RhxeMmAWTxEsSIMBkmMIy4=
 github.com/shkh/lastfm-go v0.0.0-20191215035245-89a801c244e0 h1:cgqwZtnR+IQfUYDLJ3Kiy4aE+O/wExTzEIg8xwC4Qfs=

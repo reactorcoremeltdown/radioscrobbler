@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"git.rcmd.space/rcmd/go-listenbrainz"
 	"github.com/fhs/gompd/v2/mpd"
 	"github.com/shkh/lastfm-go/lastfm"
 	"gopkg.in/ini.v1"
@@ -32,9 +33,15 @@ type lastfmConfig struct {
 	ApiSecret string
 }
 
+type listenbrainzConfig struct {
+	URL      string
+	ApiToken string
+}
+
 type nowPlaying struct {
 	Artist string
 	Title  string
+	Album  string
 }
 
 type macosPlaybackStatus struct {
@@ -150,6 +157,7 @@ func getMpdStatus(mpdconf mpdConfig, updates chan nowPlaying) {
 						log.Println("Source MPD updated song info to: " + song["Artist"] + " - " + song["Title"])
 						currentTrack.Artist = song["Artist"]
 						currentTrack.Title = song["Title"]
+						currentTrack.Album = song["Album"]
 						updates <- currentTrack
 					}
 				}
@@ -166,11 +174,14 @@ func getMpdStatus(mpdconf mpdConfig, updates chan nowPlaying) {
 func main() {
 	// Connect to MPD server
 	var (
-		mpdconf    mpdConfig
-		macosconf  macosConfig
-		lastfmconf lastfmConfig
+		mpdconf          mpdConfig
+		macosconf        macosConfig
+		lastfmconf       lastfmConfig
+		listenbrainzconf listenbrainzConfig
 	)
 	configPath := os.Getenv("HOME") + "/.config/radioscrobbler/radioscrobbler.conf"
+	lastfmEnabled := false
+	listenbrainzEnabled := false
 
 	if os.Getenv("RADIOSCROBBLER_CONFIG") != "" {
 		configPath = os.Getenv("RADIOSCROBBLER_CONFIG")
@@ -197,10 +208,26 @@ func main() {
 	lastfmconf.Password = cfg.Section("destination.lastfm").Key("password").String()
 	lastfmconf.ApiKey = cfg.Section("destination.lastfm").Key("apikey").String()
 	lastfmconf.ApiSecret = cfg.Section("destination.lastfm").Key("apisecret").String()
+	if lastfmconf.Username != "" &&
+		lastfmconf.Password != "" &&
+		lastfmconf.ApiKey != "" &&
+		lastfmconf.ApiSecret != "" {
+		lastfmEnabled = true
+	}
+	listenbrainzconf.URL = cfg.Section("destination.listenbrainz").Key("url").String()
+	if listenbrainzconf.URL == "" {
+		listenbrainzconf.URL = "https://api.listenbrainz.org/1/submit-listens"
+	}
+	listenbrainzconf.ApiToken = cfg.Section("destination.listenbrainz").Key("apitoken").String()
+	if listenbrainzconf.ApiToken != "" {
+		listenbrainzEnabled = true
+	}
 
 	api := lastfm.New(lastfmconf.ApiKey, lastfmconf.ApiSecret)
-	err = api.Login(lastfmconf.Username, lastfmconf.Password)
-	logErr("Failed to login on LastFM", err)
+	if lastfmEnabled {
+		err = api.Login(lastfmconf.Username, lastfmconf.Password)
+		logErr("Failed to login on LastFM", err)
+	}
 
 	updates := make(chan nowPlaying)
 
@@ -210,20 +237,46 @@ func main() {
 
 	for {
 		newTrack := <-updates
-		p := lastfm.P{"artist": newTrack.Artist, "track": newTrack.Title}
-		_, err = api.Track.UpdateNowPlaying(p)
-		if err != nil {
-			log.Printf("Failed to update Now Playing status: %s\n", err.Error())
-			os.Exit(1)
+		var p lastfm.P
+		var q listenbrainz.Track
+		if lastfmEnabled {
+			p = lastfm.P{"artist": newTrack.Artist, "track": newTrack.Title}
+			_, err = api.Track.UpdateNowPlaying(p)
+			if err != nil {
+				log.Printf("Failed to update Now Playing status: %s\n", err.Error())
+				os.Exit(1)
+			}
 		}
+		if listenbrainzEnabled {
+			q = listenbrainz.Track{
+				Title:  newTrack.Title,
+				Artist: newTrack.Artist,
+				Album:  newTrack.Album,
+			}
+			_, err = listenbrainz.SubmitPlayingNow(q, listenbrainzconf.URL, listenbrainzconf.ApiToken)
+			if err != nil {
+				log.Printf("Failed to update Now Playing status: %s\n", err.Error())
+				os.Exit(1)
+			}
+		}
+
 		start := time.Now().Unix()
 		time.Sleep(35 * time.Second)
-		p["timestamp"] = start
-		_, err = api.Track.Scrobble(p)
-		if err != nil {
-			log.Printf("Failed to scrobble track: %s\n", err.Error())
-			os.Exit(1)
+		if lastfmEnabled {
+			p["timestamp"] = start
+			_, err = api.Track.Scrobble(p)
+			if err != nil {
+				log.Printf("Failed to scrobble track: %s\n", err.Error())
+				os.Exit(1)
+			}
+			log.Println("Last.FM scrobbling completed")
 		}
-		log.Println("Scrobbling completed")
+		if listenbrainzEnabled {
+			_, err = listenbrainz.SubmitSingle(q, listenbrainzconf.URL, listenbrainzconf.ApiToken, start)
+			if err != nil {
+				log.Printf("Failed to scrobble track: %s\n", err.Error())
+				os.Exit(1)
+			}
+		}
 	}
 }

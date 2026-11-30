@@ -1,3 +1,6 @@
+# git.rcmd.space/rcmd/go-listenbrainz v0.1.0
+## explicit; go 1.21
+git.rcmd.space/rcmd/go-listenbrainz
 # github.com/fhs/gompd/v2 v2.3.0
 ## explicit; go 1.11
 github.com/fhs/gompd/v2/mpd
